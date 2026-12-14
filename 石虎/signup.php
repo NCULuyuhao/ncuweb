@@ -1,3 +1,4 @@
+<?php session_start(); ?>
 <!DOCTYPE html>
 <html>
 <head>
@@ -57,7 +58,6 @@
 		<div style="color: red; font-size: 15px;">
 			<center>
 			<?php
-				session_start();
 				if(isset($_SESSION['sign_msg'])){
 					echo $_SESSION['sign_msg'];
 					unset($_SESSION['sign_msg']);

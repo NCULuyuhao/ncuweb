@@ -1,0 +1,40 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD for local testing}
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/signup.php') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mysql:8.4
+    # Even a checkout with umask 077 must be readable after MySQL drops privileges.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        cat /seed.sql > /docker-entrypoint-initdb.d/01.sql
+        chmod 644 /docker-entrypoint-initdb.d/01.sql
+        exec /usr/local/bin/docker-entrypoint.sh mysqld
+    environment:
+      MYSQL_DATABASE: ncu_local
+      MYSQL_USER: ncu_local
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD for local testing}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - localdata:/var/lib/mysql
+      - ./local.sql:/seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u ncu_local ncu_local -e 'SELECT 1 FROM point'"]
+      interval: 3s
+      retries: 45
+volumes:
+  localdata:
