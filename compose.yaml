@@ -11,6 +11,14 @@ services:
         condition: service_healthy
   db:
     image: mysql:8.4
+    # Even a checkout with umask 077 must be readable after MySQL drops privileges.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        cat /seed.sql > /docker-entrypoint-initdb.d/01.sql
+        chmod 644 /docker-entrypoint-initdb.d/01.sql
+        exec /usr/local/bin/docker-entrypoint.sh mysqld
     environment:
       MYSQL_DATABASE: ncu_local
       MYSQL_USER: ncu_local
@@ -18,7 +26,7 @@ services:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
       - localdata:/var/lib/mysql
-      - ./local.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ./local.sql:/seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u ncu_local ncu_local -e 'SELECT 1 FROM point'"]
       interval: 3s
